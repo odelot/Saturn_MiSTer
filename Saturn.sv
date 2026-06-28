@@ -182,13 +182,13 @@ module emu
 	assign VGA_DISABLE = 0;
 	
 `ifndef STV_BUILD
-    assign LED_DISK  = CD_BUF_RD;
-    assign LED_USER  = bk_state;
+	assign LED_DISK  = cdd_download;
+	assign LED_USER  = sav_pending;
 `else
-    assign LED_DISK  = 0;
-    assign LED_USER  = 0;
+	assign LED_DISK  = 0;
+	assign LED_USER  = 0;
 `endif    
-    assign LED_POWER = 0;
+	assign LED_POWER = 0;
 	assign VGA_SCALER= 0;
 	assign HDMI_BLACKOUT = 1;
 	assign HDMI_BOB_DEINT = status[29];
@@ -1160,7 +1160,7 @@ module emu
 	);
 `endif
 	
-	assign USERJOYSTICKOUT = SMPC_PDR1O;	
+	assign USERJOYSTICKOUT = SMPC_PDR1O | ~SMPC_DDR1;	
 	
 `ifndef STV_BUILD
 	HPS2PAD PAD
@@ -1965,6 +1965,7 @@ module emu
 	end
 
 	assign sd_buff_din = tmpram_sd_buff_q; 
+	assign ioctl_upload_req = 0;
 `else
 	wire bk_change  = (~SRAM_CS_N & ~MEM_DQM_N[0]);
 	wire bk_load    = status[24];
