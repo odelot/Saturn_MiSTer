@@ -32,21 +32,12 @@ Based on upstream `34b8851` ("fix ST-V compilation") plus these upstream fixes c
 - `20e9307` — docs update
 
 The **accurate SMPC MCU** rework (`ed3b3f8` and dependents) is intentionally **not** included:
-it adds ~330 ALMs and the core no longer fits the DE10-Nano with it (upstream itself reverted
-to the HLE SMPC for the ST-V build for the same reason). It can be revisited if upstream
-recovers area elsewhere.
+it adds ~330 ALMs and the core no longer fits the DE10-Nano with it.
 
 ## Build notes
 
 - The core sits at ~99.9% of the 5CSEBA6U23I7 LABs. `Saturn.qsf` sets
-  `ALM_REGISTER_PACKING_EFFORT HIGH` (upstream uses `LOW`) — without it the fit fails by a
-  few LABs. Timing profile is comparable to official builds (worst setup slack lives in the
-  framework HDMI/scaler domain, as usual for MiSTer cores).
-- Quartus 17.0.0 Lite has a parallel STA race that can crash `quartus_fit` while reading the
-  SDC (`Access Violation` in `sta_find_duplicates_of_deleted_net_name`). Workarounds: run a
-  clean compile, retry, set `NUM_PARALLEL_PROCESSORS 1`, or update to 17.0.2.
-- After structural RTL changes, delete `db/`/`incremental_db/` (`clean.bat`) — the
-  `SMART_RECOMPILE` cache can crash the fitter or inflate LAB usage.
+  `ALM_REGISTER_PACKING_EFFORT HIGH` (upstream uses `LOW`) — without it the fit fails by TWO LABs. Timing profile is comparable to official builds 
 
 ## Usage
 
