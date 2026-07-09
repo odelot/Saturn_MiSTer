@@ -1450,9 +1450,12 @@ module emu
 	wire [15:0] cdram_do,raml_do,vdp1vram_do,vdp1fb_do,cdbuf_do,cart_do,eeprom_do,bsram_do,rax_do;
 	wire [31:0] ramh_do;
 	wire        cdram_busy,raml_busy,ramh_busy,vdp1vram_busy,vdp1fb_busy,cdbuf_busy,cart_busy,eeprom_busy,bios_busy,bsram_busy,rax_busy;
+	// RetroAchievements: VBlank frame counter written by ddram.sv's own
+	// arbiter (lowest-priority channel) — no mux on the physical DDRAM path.
 	ddram ddram
 	(
 		.*,
+		.ra_vblank(~VBL_N),
 		.clk(clk_ram),
 		.rst(reset || rst_ram),
 		

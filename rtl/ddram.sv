@@ -36,6 +36,12 @@ module ddram
 	input          clk,
 	input          rst,
 
+	// RetroAchievements: VBlank frame counter written to 0x30F00008 as the
+	// lowest-priority channel of the state-0 arbiter. The static RACH magic
+	// word at 0x30F00000 is written once by the ARM side (achievements code),
+	// so the FPGA only ever updates the frame counter word.
+	input          ra_vblank,     // VBlank (clk_sys domain, CDC'd here)
+
 	input  [19: 2] ramh_addr,
 	output [31: 0] ramh_dout,
 	input  [31: 0] ramh_din,
@@ -122,6 +128,30 @@ reg  [  7:  0] ram_burst;
 reg            ram_read = 0;
 reg            ram_write = 0;
 reg  [  3:  0] ram_chan;
+
+// RetroAchievements: VBlank edge -> frame counter + write request toggle.
+// All in the clk domain (vblank is 2-FF synchronized). The counter only
+// increments once the previous write was serviced, so it is stable
+// whenever ra_req != ra_ack.
+//
+// FALLING edge (end of vertical blanking): RA sets are authored against
+// mednafen/beetle-saturn, which freezes the frame for achievement checks at
+// TOP_BLANKING — after the game's VBlank interrupt handler has finished
+// updating its state. Sampling at VBlank START would race that handler.
+reg  [  1:  0] ra_vbl_s = 0;
+reg            ra_vbl_prev = 0;
+reg            ra_req = 0;
+reg            ra_ack = 0;
+reg  [ 15:  0] ra_frame_cnt = 0;
+
+always @(posedge clk) begin
+	ra_vbl_s    <= {ra_vbl_s[0], ra_vblank};
+	ra_vbl_prev <= ra_vbl_s[1];
+	if (~ra_vbl_s[1] & ra_vbl_prev & (ra_req == ra_ack)) begin
+		ra_frame_cnt <= ra_frame_cnt + 1'd1;
+		ra_req       <= ~ra_req;
+	end
+end
 
 reg  [ 19:  2] ramh_rcache_addr[4];
 reg            ramh_rcache_dirty[4];
@@ -818,6 +848,20 @@ always @(posedge clk) begin
 					ram_write 	<= 1;
 					ram_burst   <= 1;
 					ram_chan    <= 4'd10;
+					state       <= 3'h1;
+				end
+				// RetroAchievements: VBlank frame counter at 0x30F00008 (12MB
+				// gap between RAMH and cdbuf). Lowest priority: serviced only
+				// when every other channel is idle. One single-word write per
+				// VBlank; DDRAM_ADDR = {5'b00110, ram_address[26:3]} = 29'h061E0001.
+				else if (ra_req != ra_ack) begin
+					ram_address <= {24'h1E0001,2'b00};
+					ram_din     <= {48'd0, ra_frame_cnt};
+					ram_be      <= 8'hFF;
+					ram_write   <= 1;
+					ram_burst   <= 1;
+					ram_chan    <= 4'd11;
+					ra_ack      <= ra_req;
 					state       <= 3'h1;
 				end
 			end
