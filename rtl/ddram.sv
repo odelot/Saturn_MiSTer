@@ -144,6 +144,16 @@ reg            ra_req = 0;
 reg            ra_ack = 0;
 reg  [ 15:  0] ra_frame_cnt = 0;
 
+// Constants written next to the frame counter (same 64-bit word, so they cost
+// no extra write): 0x30F0000C = core version (major << 8 | minor), reported in
+// the RA User-Agent; 0x30F0000E = build flags. RBFs before 2.0 leave both 0.
+localparam [15:0] RA_CORE_VERSION = 16'h0200;  // 2.0
+`ifdef MISTER_DUAL_SDRAM
+localparam [ 7:0] RA_BUILD_FLAGS  = 8'h01;     // bit0: WRAM-H in SDRAM2, not in DDR3
+`else
+localparam [ 7:0] RA_BUILD_FLAGS  = 8'h00;
+`endif
+
 always @(posedge clk) begin
 	ra_vbl_s    <= {ra_vbl_s[0], ra_vblank};
 	ra_vbl_prev <= ra_vbl_s[1];
@@ -854,9 +864,11 @@ always @(posedge clk) begin
 				// gap between RAMH and cdbuf). Lowest priority: serviced only
 				// when every other channel is idle. One single-word write per
 				// VBlank; DDRAM_ADDR = {5'b00110, ram_address[26:3]} = 29'h061E0001.
+				// Word layout: [15:0] frame, [31:16] 0, [47:32] core version,
+				// [55:48] build flags, [63:56] 0.
 				else if (ra_req != ra_ack) begin
 					ram_address <= {24'h1E0001,2'b00};
-					ram_din     <= {48'd0, ra_frame_cnt};
+					ram_din     <= {8'd0, RA_BUILD_FLAGS, RA_CORE_VERSION, 16'd0, ra_frame_cnt};
 					ram_be      <= 8'hFF;
 					ram_write   <= 1;
 					ram_burst   <= 1;
