@@ -147,7 +147,7 @@ reg  [ 15:  0] ra_frame_cnt = 0;
 // Constants written next to the frame counter (same 64-bit word, so they cost
 // no extra write): 0x30F0000C = core version (major << 8 | minor), reported in
 // the RA User-Agent; 0x30F0000E = build flags. RBFs before 2.0 leave both 0.
-localparam [15:0] RA_CORE_VERSION = 16'h0200;  // 2.0
+localparam [15:0] RA_CORE_VERSION = 16'h0201;  // 2.1 — hardcore officially supported
 `ifdef MISTER_DUAL_SDRAM
 localparam [ 7:0] RA_BUILD_FLAGS  = 8'h01;     // bit0: WRAM-H in SDRAM2, not in DDR3
 `else

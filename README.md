@@ -13,7 +13,7 @@ existing `ddram.sv` arbiter (~12 ALMs, no logic on the DDR PHY path):
 
 - Once per frame, at the **end of vertical blanking**, it writes one 64-bit word at
   `0x30F00008` (a gap in the Saturn DDR3 map): a 16-bit frame counter, the RA core version
-  at `0x30F0000C` (`major << 8 | minor`, currently 2.0) and build flags at `0x30F0000E`
+  at `0x30F0000C` (`major << 8 | minor`, currently 2.1) and build flags at `0x30F0000E`
   (bit 0 = dual-SDRAM build, WRAM-H not in DDR3, so RA is disabled). Version and flags are
   constants in the same write, so they cost no extra logic. The end-of-vblank edge matches
   the point where mednafen/beetle-saturn evaluates achievements — after the game's VBlank
